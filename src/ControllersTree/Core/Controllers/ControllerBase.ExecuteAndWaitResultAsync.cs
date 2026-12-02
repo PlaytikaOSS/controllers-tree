@@ -191,20 +191,21 @@ namespace Playtika.Controllers
             IControllerWithResult<TResult> controller,
             CancellationToken cancellationToken)
         {
+            TResult result;
             try
             {
                 controller.FlowAsync(controller.CancellationToken).Forget(controller.FailInternal);
-                return await controller.GetResult(cancellationToken);
+                result = await controller.GetResult(cancellationToken);
             }
             catch (Exception exception)
             {
+                RemoveChild(controller);
                 DisposeAfterFailure(controller, exception);
                 throw;
             }
-            finally
-            {
-                RemoveChild(controller);
-            }
+
+            RemoveChild(controller);
+            return result;
         }
     }
 }

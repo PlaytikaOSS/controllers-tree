@@ -129,7 +129,6 @@ namespace Playtika.Controllers
                 case ControllerState.Initialized:
                 case ControllerState.Running:
                     StopChildrenAndSelf();
-                    ProfileOnStop();
                     break;
                 case ControllerState.Stopped:
                 case ControllerState.Disposed:
@@ -186,6 +185,7 @@ namespace Playtika.Controllers
                 case ControllerState.Running:
                 case ControllerState.Stopped:
                 {
+                    _state = ControllerState.Disposed;
                     try
                     {
                         _lifetimeTokenSource?.Cancel();
@@ -194,7 +194,6 @@ namespace Playtika.Controllers
                     finally
                     {
                         ListPool<IController>.Release(_childControllers);
-                        _state = ControllerState.Disposed;
                     }
                     break;
                 }
@@ -233,6 +232,16 @@ namespace Playtika.Controllers
                 }
             }
 
+            if (_state is ControllerState.Stopped or ControllerState.Disposed)
+            {
+                if (exceptions.Any())
+                {
+                    throw FlatAggregate(exceptions);
+                }
+
+                return;
+            }
+
             AddDisposables(_childControllers);
             _state = ControllerState.Stopped;
 
@@ -256,6 +265,8 @@ namespace Playtika.Controllers
             {
                 throw FlatAggregate(exceptions);
             }
+
+            ProfileOnStop();
         }
 
         public override string ToString()
